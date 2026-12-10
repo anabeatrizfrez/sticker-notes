@@ -1,7 +1,7 @@
 import sys
 
 from PyQt6.QtCore import QPoint, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QAction, QColor, QFont, QKeySequence, QTextCharFormat
+from PyQt6.QtGui import QAction, QColor, QFont, QGuiApplication, QKeySequence, QTextCharFormat
 from PyQt6.QtWidgets import (
     QApplication,
     QColorDialog,
@@ -49,33 +49,13 @@ def _cor_suave(hex_cor, fator=112):
     return QColor(hex_cor).darker(fator).name()
 
 
+def _wayland():
+    return sys.platform.startswith("linux") and QGuiApplication.platformName().startswith("wayland")
+
+
 def _definir_opacidade_janela(janela, valor):
-    if sys.platform.startswith("linux"):
-        import os
-        devnull = open(os.devnull, "w")
-        fd_stderr = sys.stderr.fileno() if hasattr(sys.stderr, "fileno") else -1
-        try:
-            if fd_stderr >= 0:
-                import ctypes
-                libc = ctypes.CDLL(None)
-                old_stderr = os.dup(fd_stderr)
-                os.dup2(devnull.fileno(), fd_stderr)
-            janela.setWindowOpacity(valor)
-        except Exception:
-            pass
-        finally:
-            try:
-                if fd_stderr >= 0:
-                    os.dup2(old_stderr, fd_stderr)
-                    os.close(old_stderr)
-            except Exception:
-                pass
-            devnull.close()
-    else:
-        try:
-            janela.setWindowOpacity(valor)
-        except Exception:
-            pass
+    if not _wayland():
+        janela.setWindowOpacity(valor)
 
 
 class NotaWindow(QMainWindow):
@@ -85,6 +65,7 @@ class NotaWindow(QMainWindow):
         super().__init__(pai)
         self.gerenciador = gerenciador
         self.dados = dados if isinstance(dados, dict) else {}
+        self._arraste_nativo_iniciado = False
         opacidade_lida = numero_seguro(self.dados.get("opacidade"), OPACIDADE_PADRAO)
         self.opacidade = max(OPACIDADE_MINIMA, min(1.0, opacidade_lida))
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool)
@@ -284,7 +265,19 @@ class NotaWindow(QMainWindow):
             widget.customContextMenuRequested.connect(self.mostrar_menu)
 
     def mover_por_arraste(self, delta):
+        if _wayland():
+            if not self._arraste_nativo_iniciado:
+                self.iniciar_arraste_nativo()
+            if self._arraste_nativo_iniciado:
+                return
         self.move(self.pos() + delta)
+
+    def iniciar_arraste_nativo(self):
+        if not _wayland():
+            return False
+        janela = self.windowHandle()
+        self._arraste_nativo_iniciado = bool(janela and janela.startSystemMove())
+        return self._arraste_nativo_iniciado
 
     def iniciar_feedback_arraste(self):
         self.sombra.setBlurRadius(38)
@@ -297,6 +290,7 @@ class NotaWindow(QMainWindow):
         self.sombra.setOffset(0, 3)
         self.sombra.setColor(QColor(0, 0, 0, 38))
         _definir_opacidade_janela(self, self.opacidade)
+        self._arraste_nativo_iniciado = False
 
     def emitir_alteracao(self):
         self.alterada.emit()
@@ -402,9 +396,6 @@ class NotaWindow(QMainWindow):
         self._chrome_travado = False
         self.atualizar_cromo()
 
-    def mostrar_menu_formatacao(self, pos=None):
-        self.alternar_paleta(True)
-
     def adicionar_lista_tarefas(self):
         cursor = self.area_texto.textCursor()
         texto = cursor.selectedText().replace("\u2029", " ").strip() or "Nova tarefa"
@@ -500,16 +491,6 @@ class NotaWindow(QMainWindow):
         except ValueError:
             indice = -1
         self.mudar_cor(HEX_CORES[(indice + 1) % len(HEX_CORES)])
-
-    def ciclo_opacidade(self):
-        try:
-            indice = min(
-                range(len(NIVEIS_OPACIDADE)),
-                key=lambda i: abs(NIVEIS_OPACIDADE[i] - self.opacidade),
-            )
-        except ValueError:
-            indice = 0
-        self.definir_opacidade(NIVEIS_OPACIDADE[(indice + 1) % len(NIVEIS_OPACIDADE)])
 
     def definir_opacidade(self, valor):
         self.opacidade = max(OPACIDADE_MINIMA, min(1.0, float(valor)))

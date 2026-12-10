@@ -109,7 +109,7 @@ Quando o app estiver aberto, o ícone fica na bandeja do sistema (perto do reló
    ### Terminal (pipx):
 
    ```bash
-      $ pipx upgrade sticker-notes
+      $ pipx install --force git+https://github.com/anabeatrizfrez/sticker-notes.git
    ```
 </details>
 
