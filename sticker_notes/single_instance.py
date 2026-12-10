@@ -1,32 +1,31 @@
-import socket
-import sys
+from PyQt6.QtCore import QLockFile
 
-_PORTA = 49152 + (hash("sticker-notes") % 16383)
-_socket_lock = None
+from .paths import diretorio_dados
+
+
+_ARQUIVO_LOCK = "sticker-notes.lock"
+_lock_file = None
 
 
 def adquirir() -> bool:
-    global _socket_lock
-    try:
-        _socket_lock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        _socket_lock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 0)
-        _socket_lock.bind(("127.0.0.1", _PORTA))
-        _socket_lock.listen(1)
-        return True
-    except OSError:
-        _liberar_socket()
+    global _lock_file
+    if _lock_file is not None and _lock_file.isLocked():
         return False
+
+    lock_file = QLockFile(str(diretorio_dados() / _ARQUIVO_LOCK))
+    lock_file.setStaleLockTime(0)
+    if not lock_file.tryLock(0):
+        if lock_file.error() == QLockFile.LockError.LockFailedError:
+            return False
+        raise OSError(f"Não foi possível adquirir o bloqueio: {lock_file.error()}")
+
+    _lock_file = lock_file
+    return True
 
 
 def liberar():
-    _liberar_socket()
-
-
-def _liberar_socket():
-    global _socket_lock
-    if _socket_lock:
-        try:
-            _socket_lock.close()
-        except OSError:
-            pass
-        _socket_lock = None
+    global _lock_file
+    if _lock_file is None:
+        return
+    _lock_file.unlock()
+    _lock_file = None

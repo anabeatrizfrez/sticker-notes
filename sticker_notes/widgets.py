@@ -235,6 +235,7 @@ class BarraNota(QFrame):
             if isinstance(filho, QToolButton) or isinstance(filho, PontoCor):
                 return
             self.ponto_inicial = event.globalPosition().toPoint()
+            self.nota.iniciar_arraste_nativo()
             event.accept()
 
     def mouseMoveEvent(self, event):
@@ -324,6 +325,7 @@ class AreaTexto(QTextEdit):
             self._pos_local_pressionada = event.position().toPoint()
             self._arrastando_nota = False
             self._clique_pendente = True
+            self.nota.iniciar_arraste_nativo()
             return True
 
         if t == event.Type.MouseMove:

@@ -133,13 +133,6 @@ def _arquivo_autostart_linux():
     return base / "autostart" / NOME_ARQUIVO_AUTOSTART_LINUX
 
 
-def _sem_console(caminho_python):
-    if sys.platform != "win32":
-        return caminho_python
-    candidato = Path(caminho_python).with_name("pythonw.exe")
-    return str(candidato) if candidato.exists() else caminho_python
-
-
 def _definir_linux(ativar):
     caminho = _arquivo_autostart_linux()
     if not ativar:
@@ -152,7 +145,7 @@ def _definir_linux(ativar):
         cmd = f'"{sys.executable}"'
     else:
         exe = shutil.which("sticker-notes")
-        cmd = f'"{exe}"' if exe else f'"{_sem_console(sys.executable)}" -m sticker_notes'
+        cmd = f'"{exe}"' if exe else f'"{sys.executable}" -m sticker_notes'
     try:
         caminho.parent.mkdir(parents=True, exist_ok=True)
         caminho.write_text(

@@ -109,9 +109,11 @@ class AppStickerNotes:
         if isinstance(dados, list):
             lista = dados
         if not isinstance(lista, list):
-            lista = [{"texto": dados.get("texto", "")}] if isinstance(dados, dict) else []
-        if not lista:
-            lista = [{"texto": "", "x": 120, "y": 120, "cor": HEX_CORES[0]}]
+            lista = (
+                [{"texto": dados.get("texto", "")}]
+                if isinstance(dados, dict) and "texto" in dados
+                else []
+            )
         for nota_dados in lista:
             if isinstance(nota_dados, dict):
                 normalizado = dict(nota_dados)
@@ -189,9 +191,11 @@ class AppStickerNotes:
         self.notas.remove(nota)
         nota.close()
         nota.deleteLater()
-        self.agendar_salvamento()
         if not self.notas:
-            self.criar_nota()
+            self.timer_salvamento.stop()
+            self.salvar_dados()
+        else:
+            self.agendar_salvamento()
 
     def mostrar_todas(self):
         for nota in self.notas:
