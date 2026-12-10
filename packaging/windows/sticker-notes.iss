@@ -46,7 +46,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
 [Run]
 ; Se o usuário marcou a opção de startup, remove a Tarefa Agendada antes de criar o atalho
 Filename: "{cmd}"; Parameters: "/C schtasks /Delete /TN StickerNotes /F"; \
-  Flags: runhidden nowait; Tasks: startupicon; RunOnceId: "RemoverTarefaAoInstalar"
+  Flags: runhidden nowait; Tasks: startupicon
 Filename: "{app}\{#MyAppExeName}"; Description: "Abrir o {#MyAppName} agora"; \
   Flags: nowait postinstall skipifsilent
 

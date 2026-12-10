@@ -79,7 +79,7 @@ jobs:
           else
             export VERSAO="0.0.0"
           fi
-          ./packaging/build_deb.sh
+          bash ./packaging/build_deb.sh
 
       - uses: actions/upload-artifact@v4
         with:
