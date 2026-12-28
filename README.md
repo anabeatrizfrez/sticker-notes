@@ -46,7 +46,7 @@ sudo apt install ./sticker-notes_<versão>_amd64.deb
 # Instalação:
 
    $ pipx install git+https://github.com/anabeatrizfrez/sticker-notes.git # Instalar
-   $ sticker-notes # Executar
+   $ sticker-notes --install-launcher # Criar atalho no menu de aplicativos
 ```
 
 <br>
@@ -155,6 +155,7 @@ Quando o app estiver aberto, o ícone fica na bandeja do sistema (perto do reló
    ### Terminal (pipx):
 
    ```bash
+      $ sticker-notes --remove-launcher
       $ pipx uninstall sticker-notes
    ```
 

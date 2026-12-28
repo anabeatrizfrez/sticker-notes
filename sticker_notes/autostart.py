@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 NOME_ARQUIVO_AUTOSTART_LINUX = "sticker-notes-autostart.desktop"
+NOME_ARQUIVO_LANCADOR_LINUX = "sticker-notes.desktop"
 _NOME_ATALHO_STARTUP         = "Sticker Notes.lnk"
 _NOME_TAREFA_WINDOWS         = "StickerNotes"
 _NOME_CHAVE_REGISTRO         = "StickerNotes"
@@ -133,6 +134,83 @@ def _arquivo_autostart_linux():
     return base / "autostart" / NOME_ARQUIVO_AUTOSTART_LINUX
 
 
+def _diretorio_dados_linux():
+    return Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
+
+
+def _arquivo_lancador_linux():
+    return _diretorio_dados_linux() / "applications" / NOME_ARQUIVO_LANCADOR_LINUX
+
+
+def _icone_lancador_linux():
+    return _diretorio_dados_linux() / "icons" / "hicolor" / "64x64" / "apps" / "sticker-notes.png"
+
+
+def _argumento_desktop(valor):
+    escapado = (
+        valor.replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("$", "\\$")
+        .replace("`", "\\`")
+        .replace("%", "%%")
+    )
+    return f'"{escapado}"'
+
+
+def _comando_linux():
+    if getattr(sys, "frozen", False):
+        return _argumento_desktop(sys.executable)
+    executavel = shutil.which("sticker-notes")
+    if executavel:
+        return _argumento_desktop(executavel)
+    return f"{_argumento_desktop(sys.executable)} -m sticker_notes"
+
+
+def instalar_lancador_linux(icone):
+    if not sys.platform.startswith("linux"):
+        return False
+    arquivo_icone = _icone_lancador_linux()
+    arquivo_lancador = _arquivo_lancador_linux()
+    try:
+        arquivo_icone.parent.mkdir(parents=True, exist_ok=True)
+        if not icone.pixmap(64, 64).save(str(arquivo_icone)):
+            return False
+        arquivo_lancador.parent.mkdir(parents=True, exist_ok=True)
+        arquivo_lancador.write_text(
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            "Name=Sticker Notes\n"
+            "Comment=Notas adesivas para a área de trabalho\n"
+            f"Exec={_comando_linux()}\n"
+            f"Icon={arquivo_icone}\n"
+            "Terminal=false\n"
+            "Categories=Utility;Office;\n"
+            "StartupWMClass=sticker-notes\n",
+            encoding="utf-8",
+        )
+    except OSError:
+        return False
+    return True
+
+
+def remover_lancador_linux():
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        for caminho in (
+            _arquivo_lancador_linux(),
+            _icone_lancador_linux(),
+            _arquivo_autostart_linux(),
+        ):
+            try:
+                caminho.unlink()
+            except FileNotFoundError:
+                pass
+    except OSError:
+        return False
+    return True
+
+
 def _definir_linux(ativar):
     caminho = _arquivo_autostart_linux()
     if not ativar:
@@ -141,11 +219,7 @@ def _definir_linux(ativar):
         except FileNotFoundError:
             pass
         return True
-    if getattr(sys, "frozen", False):
-        cmd = f'"{sys.executable}"'
-    else:
-        exe = shutil.which("sticker-notes")
-        cmd = f'"{exe}"' if exe else f'"{sys.executable}" -m sticker_notes'
+    cmd = _comando_linux()
     try:
         caminho.parent.mkdir(parents=True, exist_ok=True)
         caminho.write_text(
@@ -153,6 +227,7 @@ def _definir_linux(ativar):
             "Type=Application\n"
             "Name=Sticker Notes\n"
             f"Exec={cmd}\n"
+            "Terminal=false\n"
             "X-GNOME-Autostart-enabled=true\n"
             "NoDisplay=true\n",
             encoding="utf-8",

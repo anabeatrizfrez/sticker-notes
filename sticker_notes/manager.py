@@ -1,33 +1,14 @@
 import json
-from pathlib import Path
 
-from PyQt6.QtCore import QPoint, QUrl, Qt, QTimer
-from PyQt6.QtGui import QAction, QColor, QDesktopServices, QIcon, QPainter, QPixmap, QPolygon
+from PyQt6.QtCore import QUrl, Qt, QTimer
+from PyQt6.QtGui import QAction, QDesktopServices
 from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon, QWidget
 
 from . import updates, autostart
 from .config import HEX_CORES, cor_valida
+from .icons import icone_bandeja
 from .note import NotaWindow
 from .paths import diretorio_dados, restringir_permissoes
-
-
-def _icone_bandeja():
-    pix = QPixmap(64, 64)
-    pix.fill(Qt.GlobalColor.transparent)
-    pintor = QPainter(pix)
-    pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
-    pintor.setBrush(QColor("#FFE566"))
-    pintor.setPen(QColor("#D4A017"))
-    pintor.drawRoundedRect(8, 6, 48, 52, 8, 8)
-    pintor.setBrush(QColor("#F5C518"))
-    pintor.setPen(Qt.PenStyle.NoPen)
-    pintor.drawPolygon(QPolygon([QPoint(36, 6), QPoint(56, 6), QPoint(56, 26)]))
-    pintor.setPen(QColor("#A16207"))
-    pintor.drawLine(18, 28, 46, 28)
-    pintor.drawLine(18, 38, 42, 38)
-    pintor.drawLine(18, 48, 38, 48)
-    pintor.end()
-    return QIcon(pix)
 
 
 class AppStickerNotes:
@@ -51,7 +32,7 @@ class AppStickerNotes:
         QTimer.singleShot(0, self._verificar_atualizacao)
 
     def _configurar_bandeja(self):
-        self.bandeja = QSystemTrayIcon(_icone_bandeja())
+        self.bandeja = QSystemTrayIcon(icone_bandeja())
         self.bandeja.setToolTip("Sticker Notes")
         menu = QMenu()
         nova = QAction("Nova nota", menu)

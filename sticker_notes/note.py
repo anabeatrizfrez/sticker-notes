@@ -49,13 +49,14 @@ def _cor_suave(hex_cor, fator=112):
     return QColor(hex_cor).darker(fator).name()
 
 
+def _cor_rgba(hex_cor, opacidade):
+    cor = QColor(hex_cor)
+    cor.setAlphaF(opacidade)
+    return f"rgba({cor.red()}, {cor.green()}, {cor.blue()}, {cor.alpha()})"
+
+
 def _wayland():
     return sys.platform.startswith("linux") and QGuiApplication.platformName().startswith("wayland")
-
-
-def _definir_opacidade_janela(janela, valor):
-    if not _wayland():
-        janela.setWindowOpacity(valor)
 
 
 class NotaWindow(QMainWindow):
@@ -87,7 +88,7 @@ class NotaWindow(QMainWindow):
             self.area_texto.setHtml(self.dados["html"])
         else:
             self.area_texto.setPlainText(self.dados.get("texto", ""))
-        _definir_opacidade_janela(self, self.opacidade)
+        self._aplicar_opacidade(self.opacidade)
         if self.dados.get("sempre_visivel", False):
             self.alternar_sempre_visivel(True)
 
@@ -174,9 +175,11 @@ class NotaWindow(QMainWindow):
             acao.triggered.connect(lambda _, fn=destino: fn())
             self.addAction(acao)
 
-    def aplicar_estilo(self):
+    def aplicar_estilo(self, opacidade=None):
         borda = _cor_suave(self.cor, 108)
         texto = _cor_texto(self.cor)
+        opacidade_fundo = (self.opacidade if opacidade is None else opacidade) if _wayland() else 1.0
+        cor_fundo = _cor_rgba(self.cor, opacidade_fundo)
         linha = QColor(texto)
         linha.setAlpha(28)
         linha_css = f"rgba({linha.red()}, {linha.green()}, {linha.blue()}, {linha.alpha()})"
@@ -188,7 +191,7 @@ class NotaWindow(QMainWindow):
             f"""
             QMainWindow {{ background: transparent; }}
             QFrame#containerNota {{
-                background-color: {self.cor};
+                background-color: {cor_fundo};
                 border: 1px solid {borda};
                 border-radius: 12px;
             }}
@@ -272,6 +275,12 @@ class NotaWindow(QMainWindow):
                 return
         self.move(self.pos() + delta)
 
+    def _aplicar_opacidade(self, valor):
+        if _wayland():
+            self.aplicar_estilo(valor)
+        else:
+            self.setWindowOpacity(valor)
+
     def iniciar_arraste_nativo(self):
         if not _wayland():
             return False
@@ -283,13 +292,13 @@ class NotaWindow(QMainWindow):
         self.sombra.setBlurRadius(38)
         self.sombra.setOffset(0, 10)
         self.sombra.setColor(QColor(0, 0, 0, 70))
-        _definir_opacidade_janela(self, min(self.opacidade, 0.94))
+        self._aplicar_opacidade(min(self.opacidade, 0.94))
 
     def finalizar_feedback_arraste(self):
         self.sombra.setBlurRadius(26)
         self.sombra.setOffset(0, 3)
         self.sombra.setColor(QColor(0, 0, 0, 38))
-        _definir_opacidade_janela(self, self.opacidade)
+        self._aplicar_opacidade(self.opacidade)
         self._arraste_nativo_iniciado = False
 
     def emitir_alteracao(self):
@@ -335,7 +344,7 @@ class NotaWindow(QMainWindow):
 
     def _exibir_menu(self, ponto_global):
         menu = QMenu(self)
-        self._preparar_menu_translucido(menu)
+        self._preparar_menu(menu)
         nova = menu.addAction("Nova nota")
         nova.setShortcut(QKeySequence("Ctrl+N"))
         nova.triggered.connect(lambda: self.gerenciador.criar_nota())
@@ -356,7 +365,7 @@ class NotaWindow(QMainWindow):
         menu.addSeparator()
 
         cores = menu.addMenu("Cor")
-        self._preparar_menu_translucido(cores)
+        self._preparar_menu(cores)
         todas_cores = list(CORES_NOTA) + [
             ("Personalizada", hex_cor) for hex_cor in self.gerenciador.cores_personalizadas
         ]
@@ -374,7 +383,7 @@ class NotaWindow(QMainWindow):
         menu.addAction(pin)
 
         opacidade = menu.addMenu("Transparência")
-        self._preparar_menu_translucido(opacidade)
+        self._preparar_menu(opacidade)
         for nivel in NIVEIS_OPACIDADE:
             rotulo = f"{int(nivel * 100)}%"
             acao = QAction(rotulo, self)
@@ -464,7 +473,10 @@ class NotaWindow(QMainWindow):
         self.ferramentas.botao_italico.setChecked(formato.fontItalic())
         self.ferramentas.botao_sublinhado.setChecked(formato.fontUnderline())
 
-    def _preparar_menu_translucido(self, menu):
+    @staticmethod
+    def _preparar_menu(menu):
+        if sys.platform.startswith("linux"):
+            return
         menu.setWindowFlags(
             menu.windowFlags() | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint
         )
@@ -494,7 +506,7 @@ class NotaWindow(QMainWindow):
 
     def definir_opacidade(self, valor):
         self.opacidade = max(OPACIDADE_MINIMA, min(1.0, float(valor)))
-        _definir_opacidade_janela(self, self.opacidade)
+        self._aplicar_opacidade(self.opacidade)
         self.emitir_alteracao()
 
     def alternar_sempre_visivel(self, ativado=None):

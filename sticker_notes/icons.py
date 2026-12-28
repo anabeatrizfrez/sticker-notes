@@ -1,5 +1,24 @@
-from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PyQt6.QtCore import QPoint, QPointF, QRectF, Qt
+from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap, QPolygon
+
+
+def icone_bandeja():
+    pix = QPixmap(64, 64)
+    pix.fill(Qt.GlobalColor.transparent)
+    pintor = QPainter(pix)
+    pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
+    pintor.setBrush(QColor("#FFE566"))
+    pintor.setPen(QColor("#D4A017"))
+    pintor.drawRoundedRect(8, 6, 48, 52, 8, 8)
+    pintor.setBrush(QColor("#F5C518"))
+    pintor.setPen(Qt.PenStyle.NoPen)
+    pintor.drawPolygon(QPolygon([QPoint(36, 6), QPoint(56, 6), QPoint(56, 26)]))
+    pintor.setPen(QColor("#A16207"))
+    pintor.drawLine(18, 28, 46, 28)
+    pintor.drawLine(18, 38, 42, 38)
+    pintor.drawLine(18, 48, 38, 48)
+    pintor.end()
+    return QIcon(pix)
 
 
 def _pix(tamanho):

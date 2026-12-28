@@ -22,6 +22,11 @@ jobs:
           pip install .
           pip install pyinstaller
 
+      - name: Executar testes
+        run: python -m unittest discover -s tests -v
+        env:
+          QT_QPA_PLATFORM: offscreen
+
       - name: Gerar o .exe
         run: pyinstaller --noconfirm --clean packaging/sticker-notes.spec
 
@@ -67,6 +72,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install .
           pip install pyinstaller
+
+      - name: Executar testes
+        run: python -m unittest discover -s tests -v
+        env:
+          QT_QPA_PLATFORM: offscreen
 
       - name: Gerar o binário
         run: pyinstaller --noconfirm --clean packaging/sticker-notes.spec
